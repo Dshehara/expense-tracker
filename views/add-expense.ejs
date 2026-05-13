@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Expense — ExpenseTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+        .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; }
+        .nav-link { transition: all 0.3s; border-radius: 10px; }
+        .nav-link:hover { background: rgba(255,255,255,0.15); }
+        .nav-link.active { background: rgba(255,255,255,0.2); }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .input-field { border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; width: 100%; transition: all 0.3s; font-size: 15px; }
+        .input-field:focus { outline: none; border-color: #2d6a9f; }
+    </style>
+</head>
+<body>
+<div class="flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar -->
+    <div class="sidebar w-full md:w-64 p-4 flex-shrink-0">
+        <div class="text-white text-center py-4 mb-6">
+            <i class="fas fa-wallet text-3xl mb-2"></i>
+            <h1 class="text-xl font-bold">ExpenseTracker</h1>
+            <p class="text-blue-200 text-sm">Welcome, <%= user.fullname %></p>
+        </div>
+        <nav class="space-y-2">
+            <a href="/dashboard" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-home w-6"></i><span class="ml-3">Dashboard</span>
+            </a>
+            <a href="/add-expense" class="nav-link active flex items-center text-white px-4 py-3">
+                <i class="fas fa-plus-circle w-6"></i><span class="ml-3">Add Expense</span>
+            </a>
+            <a href="/expenses" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-list w-6"></i><span class="ml-3">My Expenses</span>
+            </a>
+            <a href="/budget" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-piggy-bank w-6"></i><span class="ml-3">Budget</span>
+            </a>
+            <a href="/logout" class="nav-link flex items-center text-white px-4 py-3 mt-8">
+                <i class="fas fa-sign-out-alt w-6"></i><span class="ml-3">Logout</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 p-4 md:p-8">
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800">Add New Expense</h2>
+            <p class="text-gray-500">Record your daily spending</p>
+        </div>
+
+        <% if(success) { %>
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6 flex items-center">
+            <i class="fas fa-check-circle mr-2"></i><%= success %>
+        </div>
+        <% } %>
+        <% if(error) { %>
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+            <i class="fas fa-exclamation-circle mr-2"></i><%= error %>
+        </div>
+        <% } %>
+
+        <div class="card p-8 max-w-2xl">
+            <form method="POST" action="/add-expense">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Category</label>
+                        <select name="categoryID" class="input-field" required>
+                            <option value="">Select category</option>
+                            <% categories.forEach(function(c) { %>
+                            <option value="<%= c.CategoryID %>"><%= c.CategoryName %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Amount (LKR)</label>
+                        <input type="number" name="amount" step="0.01" min="0"
+                            placeholder="0.00" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Date</label>
+                        <input type="date" name="expenseDate" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Payment Method</label>
+                        <select name="paymentMethod" class="input-field">
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Online">Online</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 font-medium mb-2">Description</label>
+                        <input type="text" name="description"
+                            placeholder="What did you spend on?" class="input-field">
+                    </div>
+                </div>
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                    class="text-white rounded-xl px-6 py-3 mt-6 w-full font-medium text-lg">
+                    <i class="fas fa-plus mr-2"></i>Add Expense
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

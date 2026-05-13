@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget — ExpenseTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+        .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; }
+        .nav-link { transition: all 0.3s; border-radius: 10px; }
+        .nav-link:hover { background: rgba(255,255,255,0.15); }
+        .nav-link.active { background: rgba(255,255,255,0.2); }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .input-field { border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; width: 100%; font-size: 15px; }
+        .input-field:focus { outline: none; border-color: #2d6a9f; }
+    </style>
+</head>
+<body>
+<div class="flex flex-col md:flex-row min-h-screen">
+    <div class="sidebar w-full md:w-64 p-4 flex-shrink-0">
+        <div class="text-white text-center py-4 mb-6">
+            <i class="fas fa-wallet text-3xl mb-2"></i>
+            <h1 class="text-xl font-bold">ExpenseTracker</h1>
+            <p class="text-blue-200 text-sm">Welcome, <%= user.fullname %></p>
+        </div>
+        <nav class="space-y-2">
+            <a href="/dashboard" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-home w-6"></i><span class="ml-3">Dashboard</span>
+            </a>
+            <a href="/add-expense" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-plus-circle w-6"></i><span class="ml-3">Add Expense</span>
+            </a>
+            <a href="/add-income" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-money-bill w-6"></i><span class="ml-3">Add Income</span>
+            </a>
+            <a href="/expenses" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-list w-6"></i><span class="ml-3">My Expenses</span>
+            </a>
+            <a href="/budget" class="nav-link active flex items-center text-white px-4 py-3">
+                <i class="fas fa-piggy-bank w-6"></i><span class="ml-3">Budget</span>
+            </a>
+            <a href="/profile" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-user w-6"></i><span class="ml-3">Profile</span>
+            </a>
+            <a href="/logout" class="nav-link flex items-center text-white px-4 py-3 mt-4">
+                <i class="fas fa-sign-out-alt w-6"></i><span class="ml-3">Logout</span>
+            </a>
+        </nav>
+    </div>
+    <div class="flex-1 p-4 md:p-8">
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800">Budget Manager</h2>
+            <p class="text-gray-500">Set and track your spending limits</p>
+        </div>
+
+        <% if(success) { %>
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6">
+            <i class="fas fa-check-circle mr-2"></i><%= success %>
+        </div>
+        <% } %>
+
+        <div class="card p-6 mb-8 max-w-2xl">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">
+                <i class="fas fa-plus-circle mr-2" style="color:#2d6a9f"></i>Set New Budget
+            </h3>
+            <form method="POST" action="/budget">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Category</label>
+                        <select name="categoryID" class="input-field" required>
+                            <option value="">Select</option>
+                            <% categories.forEach(function(c) { %>
+                            <option value="<%= c.CategoryID %>"><%= c.CategoryName %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Limit (LKR)</label>
+                        <input type="number" name="limitAmount" min="1" step="0.01"
+                            placeholder="5000" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Month</label>
+                        <input type="month" name="monthYear" class="input-field" required>
+                    </div>
+                </div>
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                    class="text-white rounded-xl px-6 py-3 mt-4 font-medium">
+                    <i class="fas fa-save mr-2"></i>Save Budget
+                </button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <% if(budgets.length === 0) { %>
+                <p class="text-gray-400 col-span-3 text-center py-8">No budgets set yet</p>
+            <% } %>
+            <% budgets.forEach(function(b) { %>
+            <%
+                var pct = b.LimitAmount > 0 ? Math.min(Math.round((b.Spent/b.LimitAmount)*100), 100) : 0;
+                var over = b.Spent > b.LimitAmount;
+                var near = pct >= 90 && !over;
+                var color = over ? '#dc2626' : (near ? '#d97706' : '#059669');
+                var status = over ? 'Over Budget!' : (near ? 'Near Limit' : 'On Track');
+            %>
+            <div class="card p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h4 class="font-bold text-gray-800"><%= b.CategoryName %></h4>
+                        <p class="text-sm text-gray-500"><%= b.MonthYear %></p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-sm font-bold text-white"
+                        style="background:<%= color %>">
+                        <%= status %>
+                    </span>
+                </div>
+                <div class="mb-3">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-600">Spent</span>
+                        <span class="font-bold" style="color:<%= color %>">
+                            LKR <%= Number(b.Spent).toLocaleString() %>
+                        </span>
+                    </div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-gray-600">Budget</span>
+                        <span class="font-medium">LKR <%= Number(b.LimitAmount).toLocaleString() %></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="h-3 rounded-full" style="width:<%= pct %>%; background:<%= color %>"></div>
+                    </div>
+                    <p class="text-right text-xs mt-1" style="color:<%= color %>"><%= pct %>% used</p>
+                </div>
+            </div>
+            <% }) %>
+        </div>
+    </div>
+</div>
+</body>
+</html>

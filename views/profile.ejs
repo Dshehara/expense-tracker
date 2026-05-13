@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile — ExpenseTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+        .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; }
+        .nav-link { transition: all 0.3s; border-radius: 10px; }
+        .nav-link:hover { background: rgba(255,255,255,0.15); }
+        .nav-link.active { background: rgba(255,255,255,0.2); }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .input-field { border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; width: 100%; font-size: 15px; }
+        .input-field:focus { outline: none; border-color: #2d6a9f; }
+    </style>
+</head>
+<body>
+<div class="flex flex-col md:flex-row min-h-screen">
+    <div class="sidebar w-full md:w-64 p-4 flex-shrink-0">
+        <div class="text-white text-center py-4 mb-6">
+            <i class="fas fa-wallet text-3xl mb-2"></i>
+            <h1 class="text-xl font-bold">ExpenseTracker</h1>
+            <p class="text-blue-200 text-sm">Welcome, <%= user.fullname %></p>
+        </div>
+        <nav class="space-y-2">
+            <a href="/dashboard" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-home w-6"></i><span class="ml-3">Dashboard</span>
+            </a>
+            <a href="/add-expense" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-plus-circle w-6"></i><span class="ml-3">Add Expense</span>
+            </a>
+            <a href="/add-income" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-money-bill w-6"></i><span class="ml-3">Add Income</span>
+            </a>
+            <a href="/expenses" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-list w-6"></i><span class="ml-3">My Expenses</span>
+            </a>
+            <a href="/budget" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-piggy-bank w-6"></i><span class="ml-3">Budget</span>
+            </a>
+            <a href="/profile" class="nav-link active flex items-center text-white px-4 py-3">
+                <i class="fas fa-user w-6"></i><span class="ml-3">Profile</span>
+            </a>
+            <a href="/logout" class="nav-link flex items-center text-white px-4 py-3 mt-4">
+                <i class="fas fa-sign-out-alt w-6"></i><span class="ml-3">Logout</span>
+            </a>
+        </nav>
+    </div>
+    <div class="flex-1 p-4 md:p-8">
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800">My Profile</h2>
+            <p class="text-gray-500">Manage your account details</p>
+        </div>
+
+        <% if(success) { %>
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6">
+            <i class="fas fa-check-circle mr-2"></i><%= success %>
+        </div>
+        <% } %>
+        <% if(error) { %>
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+            <i class="fas fa-exclamation-circle mr-2"></i><%= error %>
+        </div>
+        <% } %>
+
+        <!-- Profile Info -->
+        <div class="card p-8 max-w-2xl mb-6">
+            <div class="flex items-center mb-6">
+                <div class="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold mr-6"
+                    style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)">
+                    <%= user.fullname.charAt(0).toUpperCase() %>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-gray-800"><%= user.fullname %></h3>
+                    <p class="text-gray-500">@<%= user.username %></p>
+                    <span class="px-3 py-1 rounded-full text-sm font-medium text-white mt-1 inline-block"
+                        style="background:<%= user.role==='admin'?'#dc2626':'#2d6a9f' %>">
+                        <%= user.role.toUpperCase() %>
+                    </span>
+                </div>
+            </div>
+
+            <h4 class="font-bold text-gray-800 mb-4 text-lg">Update Profile</h4>
+            <form method="POST" action="/profile">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Full Name</label>
+                        <input type="text" name="fullname" value="<%= profileData.FullName %>"
+                            class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Email</label>
+                        <input type="email" name="email" value="<%= profileData.Email %>"
+                            class="input-field" required>
+                    </div>
+                </div>
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                    class="text-white rounded-xl px-6 py-3 mt-6 font-medium">
+                    <i class="fas fa-save mr-2"></i>Update Profile
+                </button>
+            </form>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card p-8 max-w-2xl">
+            <h4 class="font-bold text-gray-800 mb-4 text-lg">
+                <i class="fas fa-lock mr-2" style="color:#2d6a9f"></i>Change Password
+            </h4>
+            <form method="POST" action="/change-password">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Current Password</label>
+                        <input type="password" name="currentPassword"
+                            placeholder="Enter current password" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">New Password</label>
+                        <input type="password" name="newPassword"
+                            placeholder="Enter new password" class="input-field" required minlength="6">
+                    </div>
+                </div>
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#dc2626,#ef4444)"
+                    class="text-white rounded-xl px-6 py-3 mt-6 font-medium">
+                    <i class="fas fa-key mr-2"></i>Change Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

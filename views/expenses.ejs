@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Expenses — ExpenseTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+        .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; }
+        .nav-link { transition: all 0.3s; border-radius: 10px; }
+        .nav-link:hover { background: rgba(255,255,255,0.15); }
+        .nav-link.active { background: rgba(255,255,255,0.2); }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    </style>
+</head>
+<body>
+<div class="flex flex-col md:flex-row min-h-screen">
+    <div class="sidebar w-full md:w-64 p-4 flex-shrink-0">
+        <div class="text-white text-center py-4 mb-6">
+            <i class="fas fa-wallet text-3xl mb-2"></i>
+            <h1 class="text-xl font-bold">ExpenseTracker</h1>
+            <p class="text-blue-200 text-sm">Welcome, <%= user.fullname %></p>
+        </div>
+        <nav class="space-y-2">
+            <a href="/dashboard" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-home w-6"></i><span class="ml-3">Dashboard</span>
+            </a>
+            <a href="/add-expense" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-plus-circle w-6"></i><span class="ml-3">Add Expense</span>
+            </a>
+            <a href="/add-income" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-money-bill w-6"></i><span class="ml-3">Add Income</span>
+            </a>
+            <a href="/expenses" class="nav-link active flex items-center text-white px-4 py-3">
+                <i class="fas fa-list w-6"></i><span class="ml-3">My Expenses</span>
+            </a>
+            <a href="/budget" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-piggy-bank w-6"></i><span class="ml-3">Budget</span>
+            </a>
+            <a href="/profile" class="nav-link flex items-center text-white px-4 py-3">
+                <i class="fas fa-user w-6"></i><span class="ml-3">Profile</span>
+            </a>
+            <a href="/logout" class="nav-link flex items-center text-white px-4 py-3 mt-4">
+                <i class="fas fa-sign-out-alt w-6"></i><span class="ml-3">Logout</span>
+            </a>
+        </nav>
+    </div>
+    <div class="flex-1 p-4 md:p-8">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">My Expenses</h2>
+                <p class="text-gray-500">All your recorded expenses</p>
+            </div>
+            <a href="/add-expense"
+                style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                class="text-white rounded-xl px-6 py-3 flex items-center font-medium">
+                <i class="fas fa-plus mr-2"></i>Add New
+            </a>
+        </div>
+
+        <!-- Filter by Month -->
+        <div class="card p-4 mb-6">
+            <form method="GET" action="/expenses" class="flex items-center gap-4">
+                <label class="text-gray-700 font-medium">Filter by Month:</label>
+                <input type="month" name="month" value="<%= filterMonth %>"
+                    class="border-2 border-gray-200 rounded-lg px-3 py-2">
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                    class="text-white rounded-lg px-4 py-2 font-medium">
+                    <i class="fas fa-filter mr-1"></i>Filter
+                </button>
+                <% if(filterMonth) { %>
+                <a href="/expenses" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times mr-1"></i>Clear
+                </a>
+                <% } %>
+            </form>
+        </div>
+
+        <div class="card p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr style="background:#f8fafc">
+                            <th class="text-left p-4 text-gray-600 font-semibold">Category</th>
+                            <th class="text-left p-4 text-gray-600 font-semibold">Description</th>
+                            <th class="text-left p-4 text-gray-600 font-semibold">Date</th>
+                            <th class="text-left p-4 text-gray-600 font-semibold">Payment</th>
+                            <th class="text-right p-4 text-gray-600 font-semibold">Amount</th>
+                            <th class="text-center p-4 text-gray-600 font-semibold">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <% expenses.forEach(function(e, i) { %>
+                        <tr class="<%= i%2===0?'bg-white':'bg-gray-50' %> border-b border-gray-100">
+                            <td class="p-4">
+                                <span class="px-3 py-1 rounded-full text-sm font-medium"
+                                    style="background:#dbeafe;color:#1e40af">
+                                    <%= e.CategoryName %>
+                                </span>
+                            </td>
+                            <td class="p-4 text-gray-700"><%= e.Description || '-' %></td>
+                            <td class="p-4 text-gray-600">
+                                <%= new Date(e.ExpenseDate).toLocaleDateString('en-GB') %>
+                            </td>
+                            <td class="p-4">
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                    style="background:#f0fdf4;color:#166534">
+                                    <%= e.PaymentMethod %>
+                                </span>
+                            </td>
+                            <td class="p-4 text-right font-bold text-red-500">
+                                LKR <%= Number(e.Amount).toLocaleString() %>
+                            </td>
+                            <td class="p-4 text-center">
+                                <form method="POST" action="/delete-expense/<%= e.ExpenseID %>"
+                                    onsubmit="return confirm('Delete this expense?')">
+                                    <button type="submit" class="text-red-500 hover:text-red-700">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                    </tbody>
+                </table>
+                <% if(expenses.length === 0) { %>
+                <div class="text-center py-12">
+                    <i class="fas fa-receipt text-gray-300 text-5xl mb-4"></i>
+                    <p class="text-gray-400 text-lg">No expenses found</p>
+                    <a href="/add-expense" class="mt-4 inline-block text-blue-500 hover:underline">
+                        Add your first expense →
+                    </a>
+                </div>
+                <% } %>
+            </div>
+            <% if(expenses.length > 0) { %>
+            <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
+                <span class="text-gray-500"><%= expenses.length %> expense(s) found</span>
+                <span class="font-bold text-gray-800">
+                    Total: LKR <%= expenses.reduce((sum, e) => sum + Number(e.Amount), 0).toLocaleString() %>
+                </span>
+            </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+</body>
+</html>
