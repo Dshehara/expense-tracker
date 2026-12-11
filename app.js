@@ -26,11 +26,7 @@ function requireLogin(req, res, next) {
     if (!req.session.user) return res.redirect('/login');
     next();
 }
-function requireAdmin(req, res, next) {
-    if (!req.session.user || req.session.user.role !== 'admin')
-        return res.redirect('/dashboard');
-    next();
-}
+
 
 // ==================== ROUTES ====================
 
@@ -71,8 +67,7 @@ app.post('/login', async (req, res) => {
             role: user.Role
         };
 
-        if (user.Role === 'admin') return res.redirect('/admin/dashboard');
-        res.redirect('/dashboard');
+  res.redirect('/dashboard');
     } catch (err) {
         console.error(err);
         res.render('login', { error: 'Something went wrong' });
@@ -437,49 +432,7 @@ app.post('/change-password', requireLogin, async (req, res) => {
     }
 });
 
-// ==================== ADMIN ====================
-app.get('/admin/dashboard', requireLogin, requireAdmin, async (req, res) => {
-    try {
-        const pool = await getPool();
-        const overview = await pool.request()
-            .query('SELECT * FROM vw_AdminUserOverview');
-        const totalExpenses = await pool.request()
-            .query('SELECT ISNULL(SUM(Amount),0) AS Total FROM Expenses');
-        const totalUsers = await pool.request()
-            .query("SELECT COUNT(*) AS Total FROM Users WHERE Role='user'");
 
-        res.render('admin/dashboard', {
-            user: req.session.user,
-            users: overview.recordset,
-            totalExpenses: totalExpenses.recordset[0].Total,
-            totalUsers: totalUsers.recordset[0].Total
-        });
-    } catch (err) {
-        console.error(err);
-        res.send('Admin error: ' + err.message);
-    }
-});
-
-app.get('/admin/reports', requireLogin, requireAdmin, async (req, res) => {
-    try {
-        const pool = await getPool();
-        const monthlyData = await pool.request()
-            .query('SELECT * FROM vw_MonthlyExpenseSummary ORDER BY MonthYear DESC');
-        const categoryData = await pool.request()
-            .query(`SELECT c.CategoryName, SUM(e.Amount) AS Total
-                    FROM Expenses e
-                    INNER JOIN Categories c ON e.CategoryID = c.CategoryID
-                    GROUP BY c.CategoryName ORDER BY Total DESC`);
-
-        res.render('admin/reports', {
-            user: req.session.user,
-            monthlyData: monthlyData.recordset,
-            categoryData: categoryData.recordset
-        });
-    } catch (err) {
-        res.send('Error loading reports: ' + err.message);
-    }
-});
 
 // ==================== START SERVER ====================
 const PORT = 3000;
