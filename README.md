@@ -7,8 +7,8 @@ Built with Node.js, Express and Microsoft SQL Server.
 - Register and log in (passwords hashed with bcrypt)
 - Add, view, filter (by month) and delete expenses
 - Record income
-- Set monthly budgets per category and track progress
-- Dashboard with spending charts (Chart.js)
+- Dashboard with monthly totals and a spending-by-category chart (pick any month, or all time)
+- Monthly budgets per category with progress bars; add, edit and delete budgets
 - Edit profile and change password
 
 ## Tech Stack
@@ -21,7 +21,7 @@ Built with Node.js, Express and Microsoft SQL Server.
 
 ## Database
 Six tables: Users, Categories, Expenses, Budgets, Income, AuditLog.
-The `sql/` folder also includes triggers, functions, views, stored procedures
+The `sql/` folder also includes 3 triggers, 3 functions, 2 views, 4 stored procedures
 and example queries (joins, UNION, HAVING, CTE, window functions, cursor).
 
 ## Setup
@@ -46,10 +46,11 @@ In SSMS, open and run these files in order:
 
 ### 4. Create the SQL login the app uses
 In SSMS, enable SQL Server and Windows Authentication mode
-(right-click the server, Properties, Security), restart SQL Server, then run:
+(right-click the server, Properties, Security), restart SQL Server, then run
+(replace the password with your own):
 ```sql
 USE master;
-CREATE LOGIN expenseadmin WITH PASSWORD = 'Admin@1234',
+CREATE LOGIN expenseadmin WITH PASSWORD = 'YourStrongPassword1!',
     CHECK_POLICY = OFF, CHECK_EXPIRATION = OFF;
 GO
 USE ExpenseTracker;
@@ -58,31 +59,61 @@ ALTER ROLE db_owner ADD MEMBER expenseadmin;
 GO
 ```
 
-### 5. Set your SQL Server port
+### 5. Find your SQL Server port
 Run in SSMS:
 ```sql
 USE master;
 EXEC xp_readerrorlog 0, 1, N'Server is listening on';
 ```
-Put the `127.0.0.1 <ipv4>` port number into the `port:` line in `db.js`.
+Note the number after `127.0.0.1 <ipv4>`.
 
-### 6. Run
+### 6. Create your `.env` file
+Copy `.env.example` to `.env` and fill it in:
+```
+DB_USER=expenseadmin
+DB_PASSWORD=YourStrongPassword1!
+DB_SERVER=127.0.0.1
+DB_PORT=<the port from step 5>
+DB_NAME=ExpenseTracker
+SESSION_SECRET=any-long-random-text
+```
+`.env` is git-ignored, so your password is never uploaded.
+
+### 7. Run
 ```
 node app.js
 ```
-Open http://localhost:3000 and click **Register** to create an account.
+Open http://localhost:3000 and click **Register**, or log in with a sample account.
+
+## Sample accounts
+| Username | Password |
+|----------|----------|
+| john_doe | password |
+| sarah_k | password |
+| mike_silva | password |
+| priya_m | password |
+
+The sample data is mostly from April and May 2026, so choose those months on the dashboard and budget pages.
 
 ## Project Structure
 ```
 expense-tracker/
-├── app.js        main server and routes
-├── db.js         SQL Server connection
-├── sql/          database scripts
-├── views/        EJS pages
-└── public/       static files
+├── app.js          main server and routes
+├── db.js           SQL Server connection (reads .env)
+├── .env.example    template for your settings
+├── sql/            database scripts
+├── views/          EJS pages
+│   └── partials/   shared sidebar
+└── public/         static files
 ```
+
+## Troubleshooting
+| Problem | Fix |
+|---------|-----|
+| `Login failed for user 'expenseadmin'` | Enable mixed-mode authentication, restart SQL Server, and check the login password matches `.env` |
+| Cannot connect / wrong port | SQL Server may not be running, or its port changed after a restart. Re-run step 5 and update `DB_PORT` |
+| `Cannot find module` | Run `npm install` |
 
 ## Notes
 - SQL Server must be running (Services, SQL Server) before you start the app.
-- The port can change after a restart, so re-check it if the connection fails.
-- `db.js` contains the local database password. Move it to a `.env` file before deploying anywhere public.
+- Never commit your `.env` file.
