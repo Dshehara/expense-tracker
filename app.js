@@ -354,7 +354,9 @@ app.get('/budget', requireLogin, async (req, res) => {
             budgets: budgets.recordset,
             categories: categories.recordset,
             success: null,
-            error: null,
+            error: req.query.error === 'duplicate'
+                ? 'A budget for that category and month already exists. Use Edit on that card instead.'
+                : null,
             month: month,
             isAll: isAll,
             periodLabel: monthLabel(month)
@@ -377,7 +379,64 @@ app.post('/budget', requireLogin, async (req, res) => {
                     VALUES (@userID, @categoryID, @limit, @month)`);
         res.redirect('/budget?month=' + encodeURIComponent(monthYear));
     } catch (err) {
+        if (err.number === 2627 || err.number === 2601) {
+            return res.redirect('/budget?month=' + encodeURIComponent(monthYear) + '&error=duplicate');
+        }
         res.send('Error adding budget: ' + err.message);
+    }
+});
+
+// Edit budget page
+app.get('/budget/:id/edit', requireLogin, async (req, res) => {
+    try {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('id', sql.Int, parseInt(req.params.id))
+            .input('userID', sql.Int, req.session.user.id)
+            .query(`SELECT b.BudgetID, c.CategoryName, b.LimitAmount, b.MonthYear
+                    FROM Budgets b
+                    INNER JOIN Categories c ON b.CategoryID = c.CategoryID
+                    WHERE b.BudgetID = @id AND b.UserID = @userID`);
+        if (result.recordset.length === 0) return res.redirect('/budget');
+        res.render('budget-edit', {
+            user: req.session.user,
+            budget: result.recordset[0],
+            back: req.query.month || ''
+        });
+    } catch (err) {
+        res.send('Error loading budget: ' + err.message);
+    }
+});
+
+// Save edited budget
+app.post('/budget/:id/edit', requireLogin, async (req, res) => {
+    const { limitAmount, month } = req.body;
+    try {
+        const pool = await getPool();
+        await pool.request()
+            .input('id', sql.Int, parseInt(req.params.id))
+            .input('userID', sql.Int, req.session.user.id)
+            .input('limit', sql.Decimal(10, 2), parseFloat(limitAmount))
+            .query(`UPDATE Budgets SET LimitAmount = @limit
+                    WHERE BudgetID = @id AND UserID = @userID`);
+        res.redirect('/budget' + (month ? '?month=' + encodeURIComponent(month) : ''));
+    } catch (err) {
+        res.send('Error updating budget: ' + err.message);
+    }
+});
+
+// Delete budget
+app.post('/budget/:id/delete', requireLogin, async (req, res) => {
+    try {
+        const pool = await getPool();
+        await pool.request()
+            .input('id', sql.Int, parseInt(req.params.id))
+            .input('userID', sql.Int, req.session.user.id)
+            .query('DELETE FROM Budgets WHERE BudgetID = @id AND UserID = @userID');
+        const month = req.body.month;
+        res.redirect('/budget' + (month ? '?month=' + encodeURIComponent(month) : ''));
+    } catch (err) {
+        res.send('Error deleting budget: ' + err.message);
     }
 });
 

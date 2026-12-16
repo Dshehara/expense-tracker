@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Budget — ExpenseTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+        .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; }
+        .nav-link { transition: all 0.3s; border-radius: 10px; }
+        .nav-link:hover { background: rgba(255,255,255,0.15); }
+        .nav-link.active { background: rgba(255,255,255,0.2); }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .input-field { border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; width: 100%; font-size: 15px; }
+        .input-field:focus { outline: none; border-color: #2d6a9f; }
+    </style>
+</head>
+<body>
+<div class="flex flex-col md:flex-row min-h-screen">
+    <%- include('partials/sidebar', {page: 'budget'}) %>
+
+    <div class="flex-1 p-4 md:p-8">
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800">Edit Budget</h2>
+            <p class="text-gray-500">Change the spending limit</p>
+        </div>
+
+        <div class="card p-8 max-w-xl">
+            <div class="mb-6">
+                <p class="text-gray-500 text-sm">Category</p>
+                <p class="font-bold text-gray-800 text-lg"><%= budget.CategoryName %></p>
+                <p class="text-gray-500 text-sm mt-3">Month</p>
+                <p class="font-bold text-gray-800 text-lg"><%= budget.MonthYear %></p>
+            </div>
+
+            <form method="POST" action="/budget/<%= budget.BudgetID %>/edit">
+                <input type="hidden" name="month" value="<%= back %>">
+                <label class="block text-gray-700 font-medium mb-2">New Limit (LKR)</label>
+                <input type="number" name="limitAmount" min="1" step="0.01"
+                    value="<%= budget.LimitAmount %>" class="input-field" required>
+
+                <div class="flex items-center gap-4 mt-6">
+                    <button type="submit"
+                        style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                        class="text-white rounded-xl px-6 py-3 font-medium">
+                        <i class="fas fa-save mr-2"></i>Save
+                    </button>
+                    <a href="/budget<%= back ? '?month=' + back : '' %>"
+                       class="text-gray-600 hover:underline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>
