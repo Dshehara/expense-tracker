@@ -1,11 +1,12 @@
 const sql = require('mssql');
+require('dotenv').config();
 
 const config = {
-    server: '127.0.0.1',
-    port: 55736,
-    database: 'ExpenseTracker',
-    user: 'expenseadmin',
-    password: 'Admin@1234',
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    server: process.env.DB_SERVER || '127.0.0.1',
+    port: parseInt(process.env.DB_PORT, 10),
+    database: process.env.DB_NAME || 'ExpenseTracker',
     options: {
         encrypt: false,
         trustServerCertificate: true,
@@ -23,7 +24,7 @@ async function getPool() {
         return pool;
     } catch (err) {
         pool = null;
-        console.log('❌ Error:', err.message);
+        console.log('❌ Connection error:', err.message);
         throw err;
     }
 }

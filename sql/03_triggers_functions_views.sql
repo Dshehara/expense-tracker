@@ -1,16 +1,12 @@
--- =============================================
 -- EXPENSE TRACKER DATABASE
 -- File 3: Triggers, Functions, Views,
 --          Stored Procedures & Advanced Queries
 -- Run this file THIRD in SSMS
--- =============================================
 
 USE ExpenseTracker;
 GO
 
--- =============================================
 -- TRIGGERS (3 Triggers)
--- =============================================
 
 -- Trigger 1: Log every new expense into AuditLog
 CREATE TRIGGER trg_AfterInsertExpense
@@ -68,9 +64,7 @@ BEGIN
 END;
 GO
 
--- =============================================
 -- FUNCTIONS (3 Functions)
--- =============================================
 
 -- Function 1: Get total expenses for a user
 CREATE FUNCTION dbo.fn_GetMonthlyTotal
@@ -138,9 +132,7 @@ BEGIN
 END;
 GO
 
--- =============================================
--- VIEWS (3 Views)
--- =============================================
+-- VIEWS (2 Views)
 
 -- View 1: Monthly expense summary per user
 CREATE VIEW vw_MonthlyExpenseSummary AS
@@ -186,29 +178,7 @@ GROUP BY u.UserID, u.FullName, c.CategoryName,
          FORMAT(e.ExpenseDate,'yyyy-MM'), b.LimitAmount;
 GO
 
--- View 3: Admin view of all users
-CREATE VIEW vw_AdminUserOverview AS
-SELECT
-    u.UserID,
-    u.FullName,
-    u.Email,
-    u.Role,
-    COUNT(DISTINCT e.ExpenseID)        AS TotalExpenses,
-    ISNULL(SUM(e.Amount), 0)           AS TotalAmountSpent,
-    ISNULL(SUM(i.Amount), 0)           AS TotalIncome,
-    ISNULL(SUM(i.Amount),0) -
-    ISNULL(SUM(e.Amount),0)            AS NetBalance,
-    u.CreatedAt                        AS MemberSince
-FROM Users u
-LEFT JOIN Expenses e ON u.UserID = e.UserID
-LEFT JOIN Income   i ON u.UserID = i.UserID
-WHERE u.Role = 'user'
-GROUP BY u.UserID, u.FullName, u.Email, u.Role, u.CreatedAt;
-GO
-
--- =============================================
 -- STORED PROCEDURES (4 Procedures)
--- =============================================
 
 -- Procedure 1: Add a new expense
 CREATE PROCEDURE dbo.sp_AddExpense
@@ -309,9 +279,7 @@ BEGIN
 END;
 GO
 
--- =============================================
 -- ADVANCED QUERIES
--- =============================================
 
 -- 1. INNER JOIN
 SELECT e.ExpenseID, u.FullName, c.CategoryName,
@@ -328,7 +296,6 @@ SELECT u.UserID, u.FullName, u.Email,
        ISNULL(SUM(e.Amount), 0) AS TotalSpent
 FROM Users u
 LEFT JOIN Expenses e ON u.UserID = e.UserID
-WHERE u.Role = 'user'
 GROUP BY u.UserID, u.FullName, u.Email;
 GO
 
@@ -412,15 +379,13 @@ GO
 -- 9. EXISTS
 SELECT u.UserID, u.FullName, u.Email
 FROM Users u
-WHERE EXISTS (SELECT 1 FROM Budgets b WHERE b.UserID = u.UserID)
-  AND u.Role = 'user';
+WHERE EXISTS (SELECT 1 FROM Budgets b WHERE b.UserID = u.UserID);
 GO
 
 -- 10. NOT EXISTS
 SELECT u.UserID, u.FullName, u.Email
 FROM Users u
-WHERE NOT EXISTS (SELECT 1 FROM Budgets b WHERE b.UserID = u.UserID)
-  AND u.Role = 'user';
+WHERE NOT EXISTS (SELECT 1 FROM Budgets b WHERE b.UserID = u.UserID);
 GO
 
 -- 11. CASE WHEN
@@ -480,7 +445,7 @@ DECLARE @CursorTotal    DECIMAL(10,2);
 DECLARE @MonthParam     CHAR(7) = '2026-04';
 
 DECLARE user_cursor CURSOR FOR
-    SELECT UserID, FullName FROM Users WHERE Role = 'user';
+    SELECT UserID, FullName FROM Users;
 
 OPEN user_cursor;
 FETCH NEXT FROM user_cursor INTO @CursorUserID, @CursorName;
@@ -500,29 +465,28 @@ GO
 
 -- 15. Test Stored Procedures
 EXEC dbo.sp_AddExpense
-    @UserID = 2, @CategoryID = 1, @Amount = 1350.00,
+    @UserID = 1, @CategoryID = 1, @Amount = 1350.00,
     @ExpenseDate = '2026-05-09',
     @Description = 'Weekly grocery run',
     @PaymentMethod = 'Card';
 GO
 
 EXEC dbo.sp_GetUserExpenseReport
-    @UserID = 2, @StartDate = '2026-04-01', @EndDate = '2026-05-31';
+    @UserID = 1, @StartDate = '2026-04-01', @EndDate = '2026-05-31';
 GO
 
-EXEC dbo.sp_GetMonthlySummary @UserID = 2, @MonthYear = '2026-04';
+EXEC dbo.sp_GetMonthlySummary @UserID = 1, @MonthYear = '2026-04';
 GO
 
 -- 16. Test Views
 SELECT * FROM vw_MonthlyExpenseSummary;
 SELECT * FROM vw_CategoryBudgetStatus;
-SELECT * FROM vw_AdminUserOverview;
 GO
 
 -- 17. Test Functions
-SELECT dbo.fn_GetMonthlyTotal(2, '2026-04')     AS JohnAprilTotal;
-SELECT dbo.fn_GetCategoryTotal(2, 1)             AS JohnFoodTotal;
-SELECT dbo.fn_IsBudgetExceeded(2, 1, '2026-04')  AS BudgetStatus;
+SELECT dbo.fn_GetMonthlyTotal(1, '2026-04')     AS JohnAprilTotal;
+SELECT dbo.fn_GetCategoryTotal(1, 1)             AS JohnFoodTotal;
+SELECT dbo.fn_IsBudgetExceeded(1, 1, '2026-04')  AS BudgetStatus;
 GO
 
 PRINT 'All triggers, functions, views, procedures and queries created!';

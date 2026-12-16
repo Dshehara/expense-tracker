@@ -19,36 +19,8 @@
 </head>
 <body>
 <div class="flex flex-col md:flex-row min-h-screen">
-    <div class="sidebar w-full md:w-64 p-4 flex-shrink-0">
-        <div class="text-white text-center py-4 mb-6">
-            <i class="fas fa-wallet text-3xl mb-2"></i>
-            <h1 class="text-xl font-bold">ExpenseTracker</h1>
-            <p class="text-blue-200 text-sm">Welcome, <%= user.fullname %></p>
-        </div>
-        <nav class="space-y-2">
-            <a href="/dashboard" class="nav-link flex items-center text-white px-4 py-3">
-                <i class="fas fa-home w-6"></i><span class="ml-3">Dashboard</span>
-            </a>
-            <a href="/add-expense" class="nav-link flex items-center text-white px-4 py-3">
-                <i class="fas fa-plus-circle w-6"></i><span class="ml-3">Add Expense</span>
-            </a>
-            <a href="/add-income" class="nav-link flex items-center text-white px-4 py-3">
-                <i class="fas fa-money-bill w-6"></i><span class="ml-3">Add Income</span>
-            </a>
-            <a href="/expenses" class="nav-link flex items-center text-white px-4 py-3">
-                <i class="fas fa-list w-6"></i><span class="ml-3">My Expenses</span>
-            </a>
-            <a href="/budget" class="nav-link active flex items-center text-white px-4 py-3">
-                <i class="fas fa-piggy-bank w-6"></i><span class="ml-3">Budget</span>
-            </a>
-            <a href="/profile" class="nav-link flex items-center text-white px-4 py-3">
-                <i class="fas fa-user w-6"></i><span class="ml-3">Profile</span>
-            </a>
-            <a href="/logout" class="nav-link flex items-center text-white px-4 py-3 mt-4">
-                <i class="fas fa-sign-out-alt w-6"></i><span class="ml-3">Logout</span>
-            </a>
-        </nav>
-    </div>
+    <%- include('partials/sidebar', {page: 'budget'}) %>
+    
     <div class="flex-1 p-4 md:p-8">
         <div class="mb-8">
             <h2 class="text-2xl font-bold text-gray-800">Budget Manager</h2>
@@ -83,7 +55,7 @@
                     </div>
                     <div>
                         <label class="block text-gray-700 font-medium mb-2">Month</label>
-                        <input type="month" name="monthYear" class="input-field" required>
+                        <input type="month" name="monthYear" value="<%= isAll ? '' : month %>" class="input-field" required>
                     </div>
                 </div>
                 <button type="submit"
@@ -94,9 +66,20 @@
             </form>
         </div>
 
+        <form method="GET" action="/budget" class="flex flex-wrap items-center gap-3 mb-6">
+            <label class="text-gray-700 font-medium">Month:</label>
+            <input type="month" name="month" value="<%= isAll ? '' : month %>"
+                class="border-2 border-gray-200 rounded-lg px-3 py-2">
+            <button type="submit" style="background:linear-gradient(135deg,#1e3a5f,#2d6a9f)"
+                class="text-white rounded-lg px-4 py-2 font-medium">Show</button>
+            <a href="/budget" class="text-gray-600 hover:underline">This month</a>
+            <a href="/budget?month=all" class="text-gray-600 hover:underline">All time</a>
+            <span class="ml-auto text-gray-500">Showing: <strong><%= periodLabel %></strong></span>
+        </form>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <% if(budgets.length === 0) { %>
-                <p class="text-gray-400 col-span-3 text-center py-8">No budgets set yet</p>
+                <p class="text-gray-400 col-span-3 text-center py-8">No budgets for this period yet</p>
             <% } %>
             <% budgets.forEach(function(b) { %>
             <%

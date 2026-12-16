@@ -15,7 +15,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(session({
-    secret: 'expensetracker2026',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: { maxAge: 24 * 60 * 60 * 1000 }
@@ -25,6 +25,16 @@ app.use(session({
 function requireLogin(req, res, next) {
     if (!req.session.user) return res.redirect('/login');
     next();
+}
+
+function currentMonthStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function monthLabel(m) {
+    if (m === 'all') return 'All time';
+    const [y, mo] = m.split('-').map(Number);
+    return new Date(y, mo - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' });
 }
 
 
@@ -64,7 +74,6 @@ app.post('/login', async (req, res) => {
             id: user.UserID,
             username: user.Username,
             fullname: user.FullName,
-            role: user.Role
         };
 
   res.redirect('/dashboard');
@@ -99,8 +108,8 @@ app.post('/register', async (req, res) => {
             .input('email', sql.VarChar, email)
             .input('fullname', sql.VarChar, fullname)
             .input('hash', sql.VarChar, hash)
-            .query(`INSERT INTO Users (Username, Email, FullName, PasswordHash, Role)
-                    VALUES (@username, @email, @fullname, @hash, 'user')`);
+            .query(`INSERT INTO Users (Username, Email, FullName, PasswordHash)
+                    VALUES (@username, @email, @fullname, @hash)`);
 
         res.redirect('/login');
     } catch (err) {
@@ -120,45 +129,49 @@ app.get('/dashboard', requireLogin, async (req, res) => {
     try {
         const pool = await getPool();
         const userID = req.session.user.id;
+        const month = req.query.month || currentMonthStr();   // 'all' = every month
+        const isAll = month === 'all';
 
-        // Total ALL expenses
-        const monthly = await pool.request()
-            .input('userID', sql.Int, userID)
-            .query(`SELECT ISNULL(SUM(Amount),0) AS Total 
-                    FROM Expenses WHERE UserID = @userID`);
+        const monthE = isAll ? '' : " AND FORMAT(e.ExpenseDate,'yyyy-MM') = @month";
+        const monthI = isAll ? '' : " AND FORMAT(i.IncomeDate,'yyyy-MM') = @month";
+        const newRequest = () => {
+            const r = pool.request().input('userID', sql.Int, userID);
+            if (!isAll) r.input('month', sql.VarChar, month);
+            return r;
+        };
 
-        // Recent 5 expenses
-        const recent = await pool.request()
-            .input('userID', sql.Int, userID)
-            .query(`SELECT TOP 5 e.ExpenseID, c.CategoryName, e.Amount,
+        const expenseTotal = await newRequest().query(
+            `SELECT ISNULL(SUM(e.Amount),0) AS Total FROM Expenses e
+             WHERE e.UserID = @userID${monthE}`);
+
+        const recent = await newRequest().query(
+            `SELECT TOP 5 e.ExpenseID, c.CategoryName, e.Amount,
                     e.ExpenseDate, e.Description, e.PaymentMethod
-                    FROM Expenses e
-                    INNER JOIN Categories c ON e.CategoryID = c.CategoryID
-                    WHERE e.UserID = @userID
-                    ORDER BY e.CreatedAt DESC`);
+             FROM Expenses e
+             INNER JOIN Categories c ON e.CategoryID = c.CategoryID
+             WHERE e.UserID = @userID${monthE}
+             ORDER BY e.ExpenseDate DESC, e.CreatedAt DESC`);
 
-        // Category breakdown ALL time
-        const categories = await pool.request()
-            .input('userID', sql.Int, userID)
-            .query(`SELECT c.CategoryName, SUM(e.Amount) AS Total
-                    FROM Expenses e
-                    INNER JOIN Categories c ON e.CategoryID = c.CategoryID
-                    WHERE e.UserID = @userID
-                    GROUP BY c.CategoryName
-                    ORDER BY Total DESC`);
+        const categories = await newRequest().query(
+            `SELECT c.CategoryName, SUM(e.Amount) AS Total
+             FROM Expenses e
+             INNER JOIN Categories c ON e.CategoryID = c.CategoryID
+             WHERE e.UserID = @userID${monthE}
+             GROUP BY c.CategoryName ORDER BY Total DESC`);
 
-        // Total ALL income
-        const income = await pool.request()
-            .input('userID', sql.Int, userID)
-            .query(`SELECT ISNULL(SUM(Amount),0) AS Total
-                    FROM Income WHERE UserID = @userID`);
+        const income = await newRequest().query(
+            `SELECT ISNULL(SUM(i.Amount),0) AS Total FROM Income i
+             WHERE i.UserID = @userID${monthI}`);
 
         res.render('dashboard', {
             user: req.session.user,
-            monthlyTotal: monthly.recordset[0].Total,
+            monthlyTotal: expenseTotal.recordset[0].Total,
             recentExpenses: recent.recordset,
             categoryData: categories.recordset,
-            monthlyIncome: income.recordset[0].Total
+            monthlyIncome: income.recordset[0].Total,
+            month: month,
+            isAll: isAll,
+            periodLabel: monthLabel(month)
         });
     } catch (err) {
         console.error(err);
@@ -311,18 +324,27 @@ app.post('/add-income', requireLogin, async (req, res) => {
 app.get('/budget', requireLogin, async (req, res) => {
     try {
         const pool = await getPool();
-        const budgets = await pool.request()
-            .input('userID', sql.Int, req.session.user.id)
-            .query(`SELECT b.BudgetID, c.CategoryName, b.LimitAmount,
+        const month = req.query.month || currentMonthStr();
+        const isAll = month === 'all';
+
+        const request = pool.request().input('userID', sql.Int, req.session.user.id);
+        let monthFilter = '';
+        if (!isAll) {
+            request.input('month', sql.Char(7), month);
+            monthFilter = ' AND b.MonthYear = @month';
+        }
+
+        const budgets = await request.query(
+            `SELECT b.BudgetID, c.CategoryName, b.LimitAmount,
                     b.MonthYear, ISNULL(SUM(e.Amount),0) AS Spent
-                    FROM Budgets b
-                    INNER JOIN Categories c ON b.CategoryID = c.CategoryID
-                    LEFT JOIN Expenses e ON e.UserID = b.UserID
-                        AND e.CategoryID = b.CategoryID
-                        AND FORMAT(e.ExpenseDate,'yyyy-MM') = b.MonthYear
-                    WHERE b.UserID = @userID
-                    GROUP BY b.BudgetID, c.CategoryName, b.LimitAmount, b.MonthYear
-                    ORDER BY b.MonthYear DESC`);
+             FROM Budgets b
+             INNER JOIN Categories c ON b.CategoryID = c.CategoryID
+             LEFT JOIN Expenses e ON e.UserID = b.UserID
+                 AND e.CategoryID = b.CategoryID
+                 AND FORMAT(e.ExpenseDate,'yyyy-MM') = b.MonthYear
+             WHERE b.UserID = @userID${monthFilter}
+             GROUP BY b.BudgetID, c.CategoryName, b.LimitAmount, b.MonthYear
+             ORDER BY b.MonthYear DESC, c.CategoryName`);
 
         const categories = await pool.request()
             .query('SELECT * FROM Categories ORDER BY CategoryName');
@@ -332,7 +354,10 @@ app.get('/budget', requireLogin, async (req, res) => {
             budgets: budgets.recordset,
             categories: categories.recordset,
             success: null,
-            error: null
+            error: null,
+            month: month,
+            isAll: isAll,
+            periodLabel: monthLabel(month)
         });
     } catch (err) {
         res.send('Error loading budget: ' + err.message);
@@ -350,7 +375,7 @@ app.post('/budget', requireLogin, async (req, res) => {
             .input('month', sql.Char(7), monthYear)
             .query(`INSERT INTO Budgets (UserID, CategoryID, LimitAmount, MonthYear)
                     VALUES (@userID, @categoryID, @limit, @month)`);
-        res.redirect('/budget');
+        res.redirect('/budget?month=' + encodeURIComponent(monthYear));
     } catch (err) {
         res.send('Error adding budget: ' + err.message);
     }

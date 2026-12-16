@@ -1,8 +1,6 @@
--- =============================================
 -- EXPENSE TRACKER DATABASE
 -- File 1: Create Database & Tables
 -- Run this file FIRST in SSMS
--- =============================================
 
 -- Create Database
 CREATE DATABASE ExpenseTracker;
@@ -18,8 +16,6 @@ CREATE TABLE Users (
     PasswordHash VARCHAR(255) NOT NULL,
     Email        VARCHAR(100) NOT NULL UNIQUE,
     FullName     VARCHAR(100) NOT NULL,
-    Role         VARCHAR(10)  NOT NULL DEFAULT 'user'
-                 CHECK (Role IN ('user', 'admin')),
     IsActive     BIT          NOT NULL DEFAULT 1,
     CreatedAt    DATETIME     NOT NULL DEFAULT GETDATE()
 );
